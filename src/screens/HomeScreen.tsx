@@ -1,4 +1,6 @@
+import BottomTabs from '../components/BottomTabs';
 import { View, Text, StyleSheet } from 'react-native';
+
 
 export default function HomeScreen() {
   return (
@@ -24,6 +26,8 @@ export default function HomeScreen() {
           Hello 👋
         </Text>
       </View>
+
+      <BottomTabs />
 
     </View>
   );
@@ -67,3 +71,4 @@ const styles = StyleSheet.create({
     marginTop:5
   }
 });
+
