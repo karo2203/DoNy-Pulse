@@ -1,6 +1,9 @@
 import BottomTabs from '../components/BottomTabs';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
+import StoryBubble from '../components/StoryBubble';
+import ChatCard from '../components/ChatCard';
+
 
 
 export default function HomeScreen() {
@@ -12,29 +15,33 @@ export default function HomeScreen() {
             </Text>
 
             <View style={styles.storyContainer}>
-                <Text>⭕ My Story</Text>
-                <Text>⭕ Tony</Text>
-                <Text>⭕ John</Text>
+                <StoryBubble name="My Story" />
+                <StoryBubble name="Tony" />
+                <StoryBubble name="John" />
             </View>
 
             <Text style={styles.heading}>
                 Chats
             </Text>
 
-            <TouchableOpacity
-                style={styles.chatCard}
+            <ChatCard
+                name="Tony"
+                message="Hello 👋"
+                time="10:30 AM"
                 onPress={() => router.push('/chat')}
-            >
-                <Text style={styles.chatName}>Tony</Text>
-                <Text style={styles.chatMessage}>
-                    Hello 👋
-                </Text>
-            </TouchableOpacity >
+            />
 
-        <BottomTabs />
+            <ChatCard
+                name="John"
+                message="How are you?"
+                time="09:15 AM"
+                onPress={() => router.push('/chat')}
+            />
 
-    </View >
-  );
+            <BottomTabs />
+
+        </View >
+    );
 }
 
 const styles = StyleSheet.create({

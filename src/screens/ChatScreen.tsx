@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import MessageBubble from '../components/MessageBubble';
 
 export default function ChatScreen() {
 
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState([
-    { text: 'Hello 👋', sender: 'other' },
-    { text: 'Hi Tony', sender: 'me' },
+    { text: 'Hello 👋', sender: 'other', time: '10:30 AM' },
+    { text: 'Hi Tony', sender: 'me', time: '10:31 AM' },
   ]);
 
   const sendMessage = () => {
@@ -17,6 +18,10 @@ export default function ChatScreen() {
       {
         text: message,
         sender: 'me',
+        time: new Date().toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
       },
     ]);
 
@@ -30,32 +35,14 @@ export default function ChatScreen() {
       </View>
 
       <View style={styles.messages}>
-
         {messages.map((msg, index) => (
-
-          <View
+          <MessageBubble
             key={index}
-            style={
-              msg.sender === 'me'
-                ? styles.sent
-                : styles.received
-            }
-          >
-
-            <Text
-              style={
-                msg.sender === 'me'
-                  ? { color: '#fff' }
-                  : { color: '#000' }
-              }
-            >
-              {msg.text}
-            </Text>
-
-          </View>
-
+            text={msg.text}
+            sender={msg.sender}
+            time={msg.time}
+          />
         ))}
-
       </View>
 
       <View style={styles.inputContainer}>
@@ -99,21 +86,6 @@ const styles = StyleSheet.create({
   messages: {
     flex: 1,
     padding: 15,
-  },
-
-  received: {
-    backgroundColor: '#fff',
-    padding: 12,
-    borderRadius: 15,
-    alignSelf: 'flex-start',
-    marginBottom: 10,
-  },
-
-  sent: {
-    backgroundColor: '#B57EDC',
-    padding: 12,
-    borderRadius: 15,
-    alignSelf: 'flex-end',
   },
 
   inputContainer: {
