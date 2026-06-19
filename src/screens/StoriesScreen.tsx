@@ -1,9 +1,9 @@
 import { View, Text } from 'react-native';
 
-export default function ProfileScreen() {
+export default function StoriesScreen() {
   return (
     <View>
-      <Text>Chats Screen</Text>
+      <Text>Stories Screen</Text>
     </View>
   );
 }

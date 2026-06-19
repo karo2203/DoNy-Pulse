@@ -1,25 +1,26 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { router } from 'expo-router';
 
 export default function BottomTabs() {
   return (
     <View style={styles.container}>
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/home')}>
         <Text style={styles.icon}>💬</Text>
         <Text style={styles.label}>Chats</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/stories')}>
         <Text style={styles.icon}>📸</Text>
         <Text style={styles.label}>Stories</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/calls')}>
         <Text style={styles.icon}>📞</Text>
         <Text style={styles.label}>Calls</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/userprofile')}>
         <Text style={styles.icon}>👤</Text>
         <Text style={styles.label}>Profile</Text>
       </TouchableOpacity>

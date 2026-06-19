@@ -3,7 +3,7 @@ import { View, Text } from 'react-native';
 export default function CallsScreen() {
   return (
     <View>
-      <Text>Chats Screen</Text>
+      <Text>Calls Screen</Text>
     </View>
   );
 }
