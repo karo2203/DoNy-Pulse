@@ -24,7 +24,18 @@ export default function UserProfileScreen() {
 
     try {
 
+      const phone = localStorage.getItem('phone');
+
+      if (!phone) {
+        Alert.alert(
+          'Error',
+          'Phone number not found'
+        );
+        return;
+      }
+
       const docRef = await addDoc(collection(db, 'users'), {
+        phone,
         name,
         username,
         bio,

@@ -9,8 +9,19 @@ export default function LoginScreen() {
 
 
     const handleContinue = () => {
+        if (phoneNumber.length !== 10) {
+            alert('Please enter a valid 10 digit mobile number');
+            return;
+        }
+
+        localStorage.setItem(
+            'phone',
+            phoneNumber
+        );
+
         router.push('/otp');
     };
+
     return (
         <View style={styles.container}>
             <View style={styles.logoContainer}>
@@ -27,15 +38,20 @@ export default function LoginScreen() {
                 placeholder="Phone Number"
                 placeholderTextColor="#999"
                 style={styles.input}
-                keyboardType="phone-pad"
+                keyboardType="number-pad"
                 value={phoneNumber}
-                onChangeText={setPhoneNumber}
+                maxLength={10}
+                onChangeText={(text) =>
+                    setPhoneNumber(
+                        text.replace(/[^0-9]/g, '')
+                    )
+                }
             />
 
 
             <TouchableOpacity
                 style={styles.button}
-                onPress={() => router.push('/otp')}
+                onPress={handleContinue}
             >
                 <Text style={styles.buttonText}>
                     Continue
