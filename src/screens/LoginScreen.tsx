@@ -1,8 +1,16 @@
 
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 export default function LoginScreen() {
+
+    const [phoneNumber, setPhoneNumber] = useState('');
+
+
+    const handleContinue = () => {
+        router.push('/otp');
+    };
     return (
         <View style={styles.container}>
             <View style={styles.logoContainer}>
@@ -19,7 +27,11 @@ export default function LoginScreen() {
                 placeholder="Phone Number"
                 placeholderTextColor="#999"
                 style={styles.input}
+                keyboardType="phone-pad"
+                value={phoneNumber}
+                onChangeText={setPhoneNumber}
             />
+
 
             <TouchableOpacity
                 style={styles.button}

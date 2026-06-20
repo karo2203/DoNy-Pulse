@@ -1,40 +1,108 @@
-import { useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp, } from 'firebase/firestore';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import MessageBubble from '../components/MessageBubble';
+
+
+import { db } from '../firebase/firebaseConfig';
 
 export default function ChatScreen() {
 
-  const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState([
-    { text: 'Hello 👋', sender: 'other', time: '10:30 AM' },
-    { text: 'Hi Tony', sender: 'me', time: '10:31 AM' },
-  ]);
+  const scrollViewRef = useRef<ScrollView>(null);
 
-  const sendMessage = () => {
+  const { userId, userName } = useLocalSearchParams();
+
+  const [message, setMessage] = useState('');
+  const [messages, setMessages] = useState<any[]>([]);
+
+  const currentUserId =
+    localStorage.getItem('userId');
+
+  console.log('CURRENT USER ID:', currentUserId);
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'messages'),
+      orderBy('timestamp', 'asc')
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const loadedMessages = snapshot.docs
+        .filter((doc) => {
+          const data = doc.data();
+
+          return (
+            (data.senderId === currentUserId &&
+              data.receiverId === userId) ||
+
+            (data.senderId === userId &&
+              data.receiverId === currentUserId)
+          );
+        })
+        .map((doc) => {
+          const data = doc.data();
+
+          return {
+            text: data.text,
+            sender:
+              data.senderId === currentUserId
+                ? 'me'
+                : 'other',
+            time: data.timestamp?.toDate
+              ? data.timestamp.toDate().toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+              : '',
+          };
+        });
+
+      setMessages(loadedMessages);
+    });
+
+    return () => unsubscribe();
+  }, [userId, currentUserId]);
+
+  const sendMessage = async () => {
     if (message.trim() === '') return;
 
-    setMessages([
-      ...messages,
-      {
-        text: message,
-        sender: 'me',
-        time: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      },
-    ]);
+    try {
+      const currentUserId =
+        localStorage.getItem('userId');
 
-    setMessage('');
+      await addDoc(collection(db, 'messages'), {
+        senderId: currentUserId,
+        receiverId: userId,
+        text: message,
+        timestamp: serverTimestamp(),
+      });
+
+      setMessage('');
+
+      console.log('Message Saved');
+    } catch (error) {
+      console.log(error);
+    }
   };
   return (
     <View style={styles.container}>
 
       <View style={styles.header}>
-        <Text style={styles.name}>Tony</Text>
+        <Text style={styles.name}>
+          {userName}
+        </Text>
       </View>
 
-      <View style={styles.messages}>
+      <ScrollView
+        ref={scrollViewRef}
+        style={styles.messages}
+        onContentSizeChange={() =>
+          scrollViewRef.current?.scrollToEnd({
+            animated: true,
+          })
+        }
+      >
         {messages.map((msg, index) => (
           <MessageBubble
             key={index}
@@ -43,7 +111,7 @@ export default function ChatScreen() {
             time={msg.time}
           />
         ))}
-      </View>
+      </ScrollView>
 
       <View style={styles.inputContainer}>
         <TextInput

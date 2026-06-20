@@ -1,46 +1,186 @@
-import BottomTabs from '../components/BottomTabs';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { router } from 'expo-router';
-import StoryBubble from '../components/StoryBubble';
+import { collection, getDocs, onSnapshot, orderBy, query } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import BottomTabs from '../components/BottomTabs';
 import ChatCard from '../components/ChatCard';
-
+import StoryBubble from '../components/StoryBubble';
+import { db } from '../firebase/firebaseConfig';
 
 
 export default function HomeScreen() {
+
+    const [stories, setStories] = useState<any[]>([]);
+    const [lastMessages, setLastMessages] = useState<any>({});
+    const [users, setUsers] = useState<any[]>([]);
+
+    const uniqueStories = stories.filter(
+        (story, index, self) =>
+            index ===
+            self.findIndex(
+                (s) => s.userId === story.userId
+            )
+    );
+
+    useEffect(() => {
+        fetchUsers();
+        fetchLastMessages();
+
+        const q = query(
+            collection(db, 'stories')
+        );
+
+        const unsubscribe = onSnapshot(
+            q,
+            (snapshot) => {
+                const now = new Date();
+
+                const storyList = snapshot.docs
+                    .map((doc) => ({
+                        id: doc.id,
+                        ...doc.data(),
+                    }))
+                    .filter((story: any) => {
+                        if (!story.expiresAt) return false;
+
+                        return story.expiresAt.toDate() > now;
+                    });
+
+                setStories(storyList);
+            }
+        );
+
+        return unsubscribe;
+    }, []);
+
+    const fetchLastMessages = async () => {
+
+        try {
+            const snapshot = await getDocs(
+                query(
+                    collection(db, 'messages'),
+                    orderBy('timestamp', 'desc')
+                )
+            );
+
+            const latest: any = {};
+
+            snapshot.docs.forEach((doc) => {
+                const data = doc.data();
+
+                latest[data.receiverId] = {
+                    text: data.text,
+                    time: data.timestamp?.toDate
+                        ? data.timestamp.toDate().toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                        })
+                        : '',
+                };
+            });
+
+            setLastMessages(latest);
+
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const fetchUsers = async () => {
+        try {
+            const querySnapshot = await getDocs(
+                collection(db, 'users')
+            );
+
+            const usersList = querySnapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data(),
+            }));
+
+            setUsers(usersList);
+
+            console.log(usersList);
+        } catch (error) {
+            console.log(error);
+        }
+    };
     return (
-        <View style={styles.container}>
+        <ScrollView
+            style={styles.container}
+            contentContainerStyle={{
+                paddingBottom: 100,
+            }}
+        >
 
             <Text style={styles.heading}>
                 Stories
             </Text>
 
-            <View style={styles.storyContainer}>
-                <StoryBubble name="My Story" />
-                <StoryBubble name="Tony" />
-                <StoryBubble name="John" />
-            </View>
+            <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.storyContainer}
+            >
+
+                <TouchableOpacity
+                    onPress={() => router.push('/addstory')}
+                >
+                    <StoryBubble name="My Story" />
+                </TouchableOpacity>
+
+                {uniqueStories.map((story) => (
+                    <TouchableOpacity
+                        key={story.userId}
+                        onPress={() =>
+                            router.push({
+                                pathname: '/storyviewer',
+                                params: {
+                                    userId: story.userId,
+                                    userName: story.userName,
+                                },
+                            })
+                        }
+                    >
+                        <StoryBubble
+                            name={story.userName}
+                        />
+                    </TouchableOpacity>
+                ))}
+
+            </ScrollView>
 
             <Text style={styles.heading}>
                 Chats
             </Text>
 
-            <ChatCard
-                name="Tony"
-                message="Hello 👋"
-                time="10:30 AM"
-                onPress={() => router.push('/chat')}
-            />
+            {
+                users.map((user) => (
+                    <ChatCard
+                        key={user.id}
+                        name={user.name}
+                        message={lastMessages[user.id]?.text ||
+                            user.bio}
+                        time={
+                            lastMessages[user.id]?.time ||
+                            ''
+                        }
+                        onPress={() =>
+                            router.push({
+                                pathname: '/chat',
+                                params: {
+                                    userId: user.id,
+                                    userName: user.name,
+                                },
+                            })
 
-            <ChatCard
-                name="John"
-                message="How are you?"
-                time="09:15 AM"
-                onPress={() => router.push('/chat')}
-            />
+                        }
+                    />
+                ))
+            }
 
             <BottomTabs />
 
-        </View >
+        </ScrollView >
     );
 }
 

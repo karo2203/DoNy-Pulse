@@ -1,5 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { router } from 'expo-router';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function BottomTabs() {
   return (
@@ -12,7 +12,7 @@ export default function BottomTabs() {
 
       <TouchableOpacity onPress={() => router.push('/stories')}>
         <Text style={styles.icon}>📸</Text>
-        <Text style={styles.label}>Stories</Text>
+        <Text style={styles.label}>Memo</Text>
       </TouchableOpacity>
 
       <TouchableOpacity onPress={() => router.push('/calls')}>

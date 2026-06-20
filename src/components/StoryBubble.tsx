@@ -1,6 +1,13 @@
+import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 
-export default function StoryBubble({ name }: any) {
+type StoryBubbleProps = {
+  name: string;
+};
+
+export default function StoryBubble({
+  name,
+}: StoryBubbleProps) {
   return (
     <View style={styles.container}>
       <View style={styles.circle}>
