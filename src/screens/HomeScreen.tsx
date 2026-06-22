@@ -6,7 +6,7 @@ import BottomTabs from '../components/BottomTabs';
 import ChatCard from '../components/ChatCard';
 import StoryBubble from '../components/StoryBubble';
 import { db } from '../firebase/firebaseConfig';
-
+import { getContacts } from '../services/contactService';
 
 export default function HomeScreen() {
 
@@ -21,6 +21,16 @@ export default function HomeScreen() {
                 (s) => s.userId === story.userId
             )
     );
+
+    useEffect(() => {
+        loadContacts();
+    }, []);
+
+    const loadContacts = async () => {
+        const contacts = await getContacts();
+
+        console.log(contacts);
+    };
 
     useEffect(() => {
         fetchUsers();
