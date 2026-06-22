@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { collection, getDocs, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import BottomTabs from '../components/BottomTabs';
 import ChatCard from '../components/ChatCard';
 import StoryBubble from '../components/StoryBubble';
 import { db } from '../firebase/firebaseConfig';
 import { getContacts } from '../services/contactService';
+
 
 export default function HomeScreen() {
 
@@ -33,7 +34,7 @@ export default function HomeScreen() {
     };
 
     useEffect(() => {
-        fetchUsers();
+        fetchConversations();
         fetchLastMessages();
 
         const q = query(
@@ -64,12 +65,14 @@ export default function HomeScreen() {
     }, []);
 
     const fetchLastMessages = async () => {
-
         try {
+            const currentUserId =
+                localStorage.getItem("userId");
+
             const snapshot = await getDocs(
                 query(
-                    collection(db, 'messages'),
-                    orderBy('timestamp', 'desc')
+                    collection(db, "messages"),
+                    orderBy("timestamp", "desc")
                 )
             );
 
@@ -78,15 +81,31 @@ export default function HomeScreen() {
             snapshot.docs.forEach((doc) => {
                 const data = doc.data();
 
-                latest[data.receiverId] = {
-                    text: data.text,
-                    time: data.timestamp?.toDate
-                        ? data.timestamp.toDate().toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                        })
-                        : '',
-                };
+                let otherUserId = "";
+
+                if (data.senderId === currentUserId) {
+                    otherUserId = data.receiverId;
+                } else if (
+                    data.receiverId === currentUserId
+                ) {
+                    otherUserId = data.senderId;
+                } else {
+                    return;
+                }
+
+                if (!latest[otherUserId]) {
+                    latest[otherUserId] = {
+                        text: data.text,
+                        time: data.timestamp?.toDate
+                            ? data.timestamp
+                                .toDate()
+                                .toLocaleTimeString([], {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                })
+                            : "",
+                    };
+                }
             });
 
             setLastMessages(latest);
@@ -96,24 +115,101 @@ export default function HomeScreen() {
         }
     };
 
-    const fetchUsers = async () => {
+    const fetchConversations = async () => {
         try {
-            const querySnapshot = await getDocs(
-                collection(db, 'users')
+            const currentUserId =
+                localStorage.getItem("userId");
+
+            console.log("CURRENT USER:", currentUserId);
+
+            const messagesSnapshot = await getDocs(
+                query(
+                    collection(db, "messages"),
+                    orderBy("timestamp", "desc")
+                )
             );
 
-            const usersList = querySnapshot.docs.map(doc => ({
-                id: doc.id,
-                ...doc.data(),
-            }));
+            const conversationIds = new Set<string>();
 
-            setUsers(usersList);
+            messagesSnapshot.docs.forEach((doc) => {
+                const data = doc.data();
 
-            console.log(usersList);
+
+                console.log(
+                    "MESSAGE:",
+                    data.senderId,
+                    "->",
+                    data.receiverId
+                );
+
+
+                if (
+                    data.senderId === currentUserId &&
+                    data.receiverId !== currentUserId
+                ) {
+                    conversationIds.add(data.receiverId);
+                }
+
+                if (
+                    data.receiverId === currentUserId &&
+                    data.senderId !== currentUserId
+                ) {
+                    conversationIds.add(data.senderId);
+                }
+            });
+
+            const usersSnapshot = await getDocs(
+                collection(db, "users")
+            );
+
+            const conversationUsers =
+                usersSnapshot.docs
+                    .filter((doc) =>
+                        conversationIds.has(doc.id)
+                    )
+                    .map((doc) => {
+
+                        const latestMessage =
+                            messagesSnapshot.docs.find((msgDoc) => {
+
+                                const msg = msgDoc.data();
+
+                                return (
+                                    (msg.senderId === currentUserId &&
+                                        msg.receiverId === doc.id) ||
+
+                                    (msg.receiverId === currentUserId &&
+                                        msg.senderId === doc.id)
+                                );
+                            });
+
+                        return {
+                            id: doc.id,
+                            ...doc.data(),
+                            latestTimestamp:
+                                latestMessage?.data()?.timestamp?.toMillis?.() || 0,
+                        };
+                    })
+                    .sort(
+                        (a: any, b: any) =>
+                            b.latestTimestamp - a.latestTimestamp
+                    );
+
+            console.log("Conversation IDs:", [...conversationIds]);
+            console.log("Current User:", currentUserId);
+
+            setUsers(conversationUsers);
+
+            console.log(
+                "Conversation Users:",
+                conversationUsers
+            );
+
         } catch (error) {
             console.log(error);
         }
     };
+
     return (
         <ScrollView
             style={styles.container}
@@ -122,9 +218,17 @@ export default function HomeScreen() {
             }}
         >
 
-            <Text style={styles.heading}>
-                Stories
-            </Text>
+            <View style={styles.header}>
+                <Text style={styles.heading}>Stories</Text>
+
+                <TouchableOpacity
+                    onPress={() => router.push("/search")}
+                >
+                    <Text style={{ fontSize: 24 }}>
+                        🔍
+                    </Text>
+                </TouchableOpacity>
+            </View>
 
             <ScrollView
                 horizontal
@@ -205,7 +309,6 @@ const styles = StyleSheet.create({
         color: '#fff',
         fontSize: 24,
         fontWeight: 'bold',
-        marginBottom: 15
     },
 
     storyContainer: {
@@ -229,7 +332,14 @@ const styles = StyleSheet.create({
 
     chatMessage: {
         color: '#aaa',
-        marginTop: 5
-    }
+        marginTop: 5,
+    },
+
+    header: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        marginBottom: 20
+    },
 });
 
